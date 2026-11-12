@@ -1,32 +1,22 @@
 header:
-  schema-version: 1.0.0
-  last-updated: '2026-10-15'
-  last-reviewed: '2025-10-25'
-  url: https://github.com/G-Research/spark-extension/blob/master/security-insights.yml
-  comment: |
-    This file contains all possible information for both project and repository,
-    though it is not required to include all of this information every time.
-    Nor is it required to include both a project and repository section if the project
-    section is intended to be inherited by repositories via header.project-si-source
+  schema-version: 2.2.0
+  last-updated: '2026-11-12'
+  last-reviewed: '2026-10-25'
+  url: https://github.com/G-Research/spark-extension/blob/master/.github/security-insights.yml
 
 project:
   name: Spark Extension
   homepage: https://github.com/G-Research/spark-extension
-  steward:
-    uri: https://github.com/G-Research
-    comment: |
-      Some description of the relationship between this project and its steward.
   administrators:
     - name: Enrico Minack
       affiliation: G-Research
       email: enrico@gr-oss.io
-      social: https://github.com/EnricoMi 
+      social: https://github.com/EnricoMi
       primary: true
   repositories:
     - name: spark-extension
       url: https://github.com/G-Research/spark-extension
-      comment: |
-        This is the main repository.
+      comment: The main repository for Spark Extension.
   vulnerability-reporting:
     reports-accepted: true
     bug-bounty-available: false
@@ -41,12 +31,12 @@ repository:
   core-team:
     - name:        Enrico Minack
       affiliation: G-Research
-      email:       github@enrico.minack.dev
+      email:       enrico@gr-oss.io
       social:      https://github.com/EnricoMi 
       primary:     true
   license:
-    url: https://github.com/G-Research/spark-extension/blob/master/LICENSE 
-    expression: Apache License 2.0
+    url: https://github.com/G-Research/spark-extension/blob/master/LICENSE
+    expression: Apache-2.0
   security:
       assessments:
         self:
