@@ -1,7 +1,7 @@
 header:
   schema-version: 2.2.0
   last-updated: '2026-11-12'
-  last-reviewed: '2026-10-25'
+  last-reviewed: '2026-11-18'
   url: https://github.com/G-Research/spark-extension/blob/master/.github/security-insights.yml
 
 project:
