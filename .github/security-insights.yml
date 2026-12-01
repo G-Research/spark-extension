@@ -1,0 +1,44 @@
+header:
+  schema-version: 2.2.0
+  last-updated: '2026-12-01'
+  last-reviewed: '2026-11-18'
+  url: https://github.com/G-Research/spark-extension/blob/master/.github/security-insights.yml
+
+project:
+  name: Spark Extension
+  homepage: https://github.com/G-Research/spark-extension
+  administrators:
+    - name: Enrico Minack
+      affiliation: G-Research
+      email: enrico@gr-oss.io
+      social: https://github.com/EnricoMi
+      primary: true
+  repositories:
+    - name: spark-extension
+      url: https://github.com/G-Research/spark-extension
+      comment: The main repository for Spark Extension.
+  vulnerability-reporting:
+    reports-accepted: true
+    bug-bounty-available: false
+    policy: https://github.com/G-Research/spark-extension/blob/master/SECURITY.md
+
+repository:
+  url: https://github.com/G-Research/spark-extension
+  status: active
+  bug-fixes-only: false
+  accepts-change-request: true
+  accepts-automated-change-request: false
+  core-team:
+    - name:        Enrico Minack
+      affiliation: G-Research
+      email:       enrico@gr-oss.io
+      social:      https://github.com/EnricoMi 
+      primary:     true
+  license:
+    url: https://github.com/G-Research/spark-extension/blob/master/LICENSE
+    expression: Apache-2.0
+  security:
+      assessments:
+        self:
+          comment: |
+            Self assessment has not yet been completed.
