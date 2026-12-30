@@ -764,7 +764,7 @@ package object spark extends Logging with SparkVersion with BuildVersion {
         .when(requiresCaching && unpersistHandle.isDefined)
         .call(unpersistHandle.get.setDataFrame(_))
         .write
-        .partitionBy(partitionColumnsMap.keys.toSeq: _*)
+        .partitionBy(partitionColumnNames.distinct: _*)
     }
 
     /**
