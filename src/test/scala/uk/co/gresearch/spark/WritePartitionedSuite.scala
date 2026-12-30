@@ -88,6 +88,39 @@ class WritePartitionedSuite extends Suite with SparkTestSession {
     }
   }
 
+  (4 to 6).foreach { n =>
+    test(s"write with $n partition columns keeps their order") {
+      withTempPath { dir =>
+        val names = Seq("year", "month", "day", "hour", "region", "kind").take(n)
+        val df = values.toDF().select(names.map(name => $"id".as(name)) :+ $"value": _*)
+        withUnpersist() { handle =>
+          df.writePartitionedBy(names.map(name => $"$name"), unpersistHandle = Some(handle)).csv(dir.getAbsolutePath)
+        }
+        val folders = Iterator
+          .iterate(dir)(_.listFiles().filter(_.isDirectory).head)
+          .slice(1, n + 1)
+          .map(_.getName.takeWhile(_ != '='))
+          .toSeq
+        assert(folders === names)
+      }
+    }
+  }
+
+  test("write with repeated partition column") {
+    withTempPath { dir =>
+      withUnpersist() { handle =>
+        values.writePartitionedBy(Seq($"id", $"date", $"id"), unpersistHandle = Some(handle)).csv(dir.getAbsolutePath)
+      }
+
+      val ids = dir.list().filter(_.startsWith("id=")).sorted
+      assert(ids === Seq("id=1", "id=2", "id=3", "id=4"))
+      val dates = ids.flatMap { id =>
+        new File(dir, id).list().filter(file => file.startsWith("date="))
+      }.toSet
+      assert(dates === Set("date=2020-07-01", "date=2020-07-04", "date=2020-07-02", "date=2020-07-03"))
+    }
+  }
+
   test("write with more partition columns") {
     withTempPath { dir =>
       withUnpersist() { handle =>
