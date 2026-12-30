@@ -54,6 +54,14 @@ class ParquetTest(SparkTest):
         self.assertEqual(self.spark.read.parquet_partitions(self.test_file, parallelism=100).count(), 2)
         self.assertEqual(self.spark.read.parquet_partitions(self.test_file, self.test_file, parallelism=100).count(), 2)
 
+    def test_split_files(self):
+        with self.sql_conf({"spark.sql.files.maxPartitionBytes": "1024"}):
+            self.assertGreater(self.spark.read.parquet_partitions(self.test_file).count(), 2)
+            self.assertEqual(self.spark.read.parquet_metadata(self.test_file).count(), 2)
+            self.assertEqual(self.spark.read.parquet_schema(self.test_file).count(), 4)
+            self.assertEqual(self.spark.read.parquet_blocks(self.test_file).count(), 3)
+            self.assertEqual(self.spark.read.parquet_block_columns(self.test_file).count(), 6)
+
 
 if __name__ == '__main__':
     SparkTest.main(__file__)
