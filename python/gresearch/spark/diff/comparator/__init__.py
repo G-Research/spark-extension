@@ -106,7 +106,12 @@ class EpsilonDiffComparator(DiffComparator):
             return diff.__lt__(threshold)
 
         in_epsilon = inclusive_epsilon if self.inclusive else exclusive_epsilon
-        return left.isNull() & right.isNull() | left.isNotNull() & right.isNotNull() & in_epsilon(abs(left - right))
+        # the difference is NaN or infinite if either value is, then only identical values are equal
+        diff = abs(left - right)
+        not_finite = diff.cast('string').isin('NaN', 'Infinity')
+        equal = ~not_finite & in_epsilon(diff) | not_finite & left.__eq__(right)
+
+        return left.isNull() & right.isNull() | left.isNotNull() & right.isNotNull() & equal
 
 
 @dataclass(frozen=True)

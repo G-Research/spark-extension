@@ -327,6 +327,32 @@ class DiffComparatorSuite extends Suite with SparkTestSession {
     }
   }
 
+  Seq(true, false).foreach { relative =>
+    Seq(true, false).foreach { inclusive =>
+      test(s"epsilon comparator with NaN and infinity (relative=$relative inclusive=$inclusive)") {
+        val (nan, inf) = (Double.NaN, Double.PositiveInfinity)
+        val values = Seq(
+          (1, 1.0, nan, "C"),
+          (2, nan, 1.0, "C"),
+          (3, 1.0, inf, "C"),
+          (4, inf, 1.0, "C"),
+          (5, inf, -inf, "C"),
+          (6, nan, inf, "C"),
+          (7, nan, nan, "N"),
+          (8, inf, inf, "N"),
+          (9, -inf, -inf, "N"),
+          (10, 1.0, 1.001, "N"),
+          (11, 1.0, 9.0, "C")
+        )
+        val left = values.map(v => (v._1, v._2)).toDF("id", "v")
+        val right = values.map(v => (v._1, v._3)).toDF("id", "v")
+        val options = DiffOptions.default.withDefaultComparator(EpsilonDiffComparator(0.01, relative, inclusive))
+        val actual = left.diff(right, options, "id").orderBy($"id").select($"diff").as[String].collect().toSeq
+        assert(actual === values.map(_._4))
+      }
+    }
+  }
+
   test("absolute epsilon comparator (inclusive)") {
     val optionsWithTightComparator =
       DiffOptions.default.withDefaultComparator(DiffComparators.epsilon(0.5).asAbsolute().asInclusive())
