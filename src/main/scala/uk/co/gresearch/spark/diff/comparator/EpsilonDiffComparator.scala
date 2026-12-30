@@ -18,6 +18,7 @@ package uk.co.gresearch.spark.diff.comparator
 
 import org.apache.spark.sql.Column
 import org.apache.spark.sql.functions.{abs, greatest}
+import org.apache.spark.sql.types.StringType
 
 case class EpsilonDiffComparator(epsilon: Double, relative: Boolean = true, inclusive: Boolean = true)
     extends DiffComparator {
@@ -34,7 +35,12 @@ case class EpsilonDiffComparator(epsilon: Double, relative: Boolean = true, incl
       else
         (diff: Column) => diff < threshold
 
-    left.isNull && right.isNull || left.isNotNull && right.isNotNull && inEpsilon(abs(left - right))
+    // the difference is NaN or infinite if either value is, then only identical values are equal
+    val diff = abs(left - right)
+    val notFinite = diff.cast(StringType).isin("NaN", "Infinity")
+    val equal = !notFinite && inEpsilon(diff) || notFinite && left === right
+
+    left.isNull && right.isNull || left.isNotNull && right.isNotNull && equal
   }
 
   def asAbsolute(): EpsilonDiffComparator = if (relative) copy(relative = false) else this

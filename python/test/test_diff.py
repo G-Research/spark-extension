@@ -859,6 +859,21 @@ class DiffTest(SparkTest):
         diff = self.left_df.diff(self.right_df, options, 'id').orderBy('id').collect()
         self.assertEqual(self.expected_diff, diff)
 
+    def test_diff_with_epsilon_comparator_nan_and_infinity(self):
+        nan, inf = float('nan'), float('inf')
+        values = [(1, 1.0, nan, 'C'), (2, nan, 1.0, 'C'), (3, 1.0, inf, 'C'), (4, inf, 1.0, 'C'), (5, inf, -inf, 'C'),
+                  (6, nan, inf, 'C'), (7, nan, nan, 'N'), (8, inf, inf, 'N'), (9, 1.0, 1.001, 'N'), (10, 1.0, 9.0, 'C')]
+        left = self.spark.createDataFrame([(id, l) for id, l, _, _ in values], ['id', 'val'])
+        right = self.spark.createDataFrame([(id, r) for id, _, r, _ in values], ['id', 'val'])
+        epsilon = DiffComparators.epsilon(0.01)
+
+        for comparator in [epsilon.as_relative().as_inclusive(), epsilon.as_relative().as_exclusive(),
+                           epsilon.as_absolute().as_inclusive(), epsilon.as_absolute().as_exclusive()]:
+            with self.subTest(comparator=comparator):
+                options = DiffOptions().with_default_comparator(comparator)
+                diff = left.diff(right, options, 'id').orderBy('id').collect()
+                self.assertEqual([action for _, _, _, action in values], [row['diff'] for row in diff])
+
     def test_diff_options_with_duplicate_comparators(self):
         options = DiffOptions() \
             .with_data_type_comparator(DiffComparators.default(), DateType(), IntegerType()) \
