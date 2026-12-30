@@ -234,6 +234,28 @@ class ParquetSuite extends Suite with SparkTestSession with SparkVersion {
     }
   }
 
+  Seq[(String, (Option[Int], String) => DataFrame)](
+    ("metadata", (p, path) => p.fold(spark.read.parquetMetadata(path))(spark.read.parquetMetadata(_, path))),
+    ("schema", (p, path) => p.fold(spark.read.parquetSchema(path))(spark.read.parquetSchema(_, path))),
+    ("blocks", (p, path) => p.fold(spark.read.parquetBlocks(path))(spark.read.parquetBlocks(_, path))),
+    (
+      "block columns",
+      (p, path) => p.fold(spark.read.parquetBlockColumns(path))(spark.read.parquetBlockColumns(_, path))
+    )
+  ).foreach { case (label, read) =>
+    parallelisms.foreach { parallelism =>
+      test(s"read parquet $label of split files (parallelism=${parallelism.map(_.toString).getOrElse("None")})") {
+        def rows(df: DataFrame): Seq[String] = df.collect().map(_.toString()).sorted.toSeq
+
+        val expected = rows(read(parallelism, testFile))
+        withSQLConf("spark.sql.files.maxPartitionBytes" -> "1024") {
+          assert(spark.read.parquet(testFile).rdd.getNumPartitions > 2)
+          assert(rows(read(parallelism, testFile)) === expected)
+        }
+      }
+    }
+  }
+
   if (sys.env.get("CI_SLOW_TESTS").exists(_.equals("1"))) {
     Seq(1, 3, 7, 13, 19, 29, 61, 127, 251).foreach { partitionSize =>
       test(s"read parquet partitions ($partitionSize bytes)", Slow) {

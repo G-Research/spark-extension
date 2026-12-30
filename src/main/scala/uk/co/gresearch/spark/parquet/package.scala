@@ -104,7 +104,7 @@ package object parquet {
       import files.sparkSession.implicits._
 
       files
-        .flatMap { case (_, file) =>
+        .flatMap { file =>
           readFooters(file).map { footer =>
             val guard = FooterGuard(footer)
             (
@@ -211,7 +211,7 @@ package object parquet {
       import files.sparkSession.implicits._
 
       files
-        .flatMap { case (_, file) =>
+        .flatMap { file =>
           readFooters(file).flatMap { footer =>
             footer.getParquetMetadata.getFileMetaData.getSchema.getColumns.map { column =>
               (
@@ -306,7 +306,7 @@ package object parquet {
       import files.sparkSession.implicits._
 
       files
-        .flatMap { case (_, file) =>
+        .flatMap { file =>
           readFooters(file).flatMap { footer =>
             val guard = FooterGuard(footer)
             footer.getParquetMetadata.getBlocks.asScala.zipWithIndex.map { case (block, idx) =>
@@ -407,7 +407,7 @@ package object parquet {
       import files.sparkSession.implicits._
 
       files
-        .flatMap { case (_, file) =>
+        .flatMap { file =>
           readFooters(file).flatMap { footer =>
             val guard = FooterGuard(footer)
             footer.getParquetMetadata.getBlocks.asScala.zipWithIndex.flatMap { case (block, idx) =>
@@ -508,13 +508,13 @@ package object parquet {
     def parquetPartitions(parallelism: Int, paths: String*): DataFrame = parquetPartitions(Some(parallelism), paths)
 
     private def parquetPartitions(parallelism: Option[Int], paths: Seq[String]): DataFrame = {
-      val files = getFiles(parallelism, paths)
+      val files = getSplits(parallelism, paths)
 
       import files.sparkSession.implicits._
 
       files
         .flatMap { case (part, file) =>
-          readFooters(file)
+          readFooters(file.filePath)
             .map(footer => (footer, getBlocks(footer, file.start, file.length)))
             .map { case (footer, blocks) =>
               (
@@ -557,16 +557,28 @@ package object parquet {
         )
     }
 
-    private def getFiles(parallelism: Option[Int], paths: Seq[String]): Dataset[(Int, SplitFile)] = {
+    // each split of each file, together with the partition that reads it
+    private def getSplits(parallelism: Option[Int], paths: Seq[String]): Dataset[(Int, SplitFile)] =
+      getFiles(parallelism, paths, (part, file) => (part, file))(Encoders.product[(Int, SplitFile)])
+
+    // each file once, no matter how many splits it has
+    private def getFiles(parallelism: Option[Int], paths: Seq[String]): Dataset[String] =
+      getFiles(parallelism, paths, (_, file) => file.filePath)(Encoders.STRING)
+
+    private def getFiles[T: Encoder](
+        parallelism: Option[Int],
+        paths: Seq[String],
+        fileFunc: (Int, SplitFile) => T
+    ): Dataset[T] = {
       val df = reader.parquet(paths: _*)
-      val parts = df.rdd.partitions
+      val parts = df.rdd.partitions.toSeq
         .flatMap(part =>
           part
             .asInstanceOf[FilePartition]
             .files
-            .map(file => (part.index, SplitFile(file)))
+            .toSeq
+            .map(file => fileFunc(part.index, SplitFile(file)))
         )
-        .toSeq
         .distinct
 
       import df.sparkSession.implicits._
@@ -578,8 +590,8 @@ package object parquet {
     }
   }
 
-  private def readFooters(file: SplitFile): Iterable[Footer] = {
-    val path = new Path(file.filePath)
+  private def readFooters(filePath: String): Iterable[Footer] = {
+    val path = new Path(filePath)
     val status = path.getFileSystem(conf).getFileStatus(path)
     ParquetFileReader.readFooters(conf, status, false).asScala
   }
